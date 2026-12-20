@@ -1,0 +1,240 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>LeafGuard AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    color: white;
+    background:
+    linear-gradient(120deg,rgba(0,25,12,.92),rgba(0,65,30,.75)),
+    url("https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1600");
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    min-height: 100vh;
+}
+
+header {
+    padding: 25px 8%;
+    background: rgba(0,0,0,.3);
+    border-bottom: 1px solid #ffffff30;
+    font-size: 25px;
+    font-weight: bold;
+}
+
+header span { color: #8bff9e; }
+
+main {
+    max-width: 1000px;
+    margin: 55px auto;
+    padding: 20px;
+}
+
+h1 {
+    text-align: center;
+    font-size: 42px;
+}
+
+.intro {
+    text-align: center;
+    color: #c9e6d0;
+    margin-bottom: 40px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+}
+
+.card {
+    padding: 30px;
+    border-radius: 22px;
+    background: rgba(255,255,255,.11);
+    border: 1px solid #ffffff35;
+    backdrop-filter: blur(18px);
+    box-shadow: 0 15px 40px #0003;
+}
+
+.card h2 { color: #a3ffb1; }
+
+#webcam {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+canvas {
+    max-width: 100%;
+    border-radius: 15px;
+    border: 3px solid #7cff94;
+}
+
+#result {
+    font-size: 27px;
+    font-weight: bold;
+    text-align: center;
+    color: #9affaa;
+    padding: 35px 10px;
+    overflow-wrap: anywhere;
+}
+
+.prediction {
+    margin: 18px 0;
+}
+
+.prediction-info {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.bar {
+    background: #ffffff30;
+    height: 9px;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.fill {
+    height: 100%;
+    background: linear-gradient(90deg,#21bd60,#a4ffad);
+    border-radius: 20px;
+}
+
+#status {
+    text-align: center;
+    color: #baffc8;
+    margin-top: 20px;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #c9e6d0;
+}
+
+@media(max-width:700px) {
+    .grid { grid-template-columns: 1fr; }
+    h1 { font-size: 30px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>🌿 Leaf<span>Guard</span> AI</header>
+
+<main>
+
+<h1>AI Plant Disease Detection</h1>
+
+<p class="intro">
+Smart technology for healthier plants and smarter farming.
+</p>
+
+<div class="grid">
+
+<div class="card">
+<h2>📷 Live Leaf Scanner</h2>
+<div id="webcam"></div>
+<p id="status">Connecting to AI model...</p>
+</div>
+
+<div class="card">
+<h2>🔬 Detection Results</h2>
+<div id="result">Loading...</div>
+<h3>Classification Details</h3>
+<div id="predictions"></div>
+</div>
+
+</div>
+</main>
+
+<footer>LeafGuard AI | Smart Agriculture Technology 🌱</footer>
+
+<script>
+
+async function start() {
+
+    // Automatically load model from the same folder
+    const model = await tmImage.load(
+        "./model.json",
+        "./metadata.json"
+    );
+
+    const webcam = new tmImage.Webcam(350,350,true);
+
+    await webcam.setup();
+    await webcam.play();
+
+    document.getElementById("webcam")
+        .appendChild(webcam.canvas);
+
+    document.getElementById("status").innerText =
+        "🟢 AI Model Connected Successfully";
+
+    async function scan() {
+
+        webcam.update();
+
+        const predictions =
+            await model.predict(webcam.canvas);
+
+        const best = predictions.reduce((a,b) =>
+            a.probability > b.probability ? a : b
+        );
+
+        document.getElementById("result").innerText =
+            best.className;
+
+        let html = "";
+
+        predictions.forEach(p => {
+
+            const percent =
+                (p.probability * 100).toFixed(1);
+
+            html += `
+            <div class="prediction">
+                <div class="prediction-info">
+                    <span>${p.className}</span>
+                    <b>${percent}%</b>
+                </div>
+
+                <div class="bar">
+                    <div class="fill"
+                    style="width:${percent}%"></div>
+                </div>
+            </div>`;
+        });
+
+        document.getElementById("predictions").innerHTML =
+            html;
+
+        requestAnimationFrame(scan);
+    }
+
+    scan();
+}
+
+start().catch(error => {
+    document.getElementById("status").innerText =
+        "Model loading failed: " + error.message;
+    console.error(error);
+});
+
+</script>
+
+</body>
+</html>
